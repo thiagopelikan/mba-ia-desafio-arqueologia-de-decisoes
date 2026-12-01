@@ -1,0 +1,94 @@
+@startuml horalis-c3
+!pragma charset UTF-8
+!include <C4/C4_Component>
+
+LAYOUT_TOP_DOWN()
+title C3 • Component - Aplicação Horalis (Laravel)
+
+Person(equipe, "Equipe da clínica", "Admin, recepção e profissional")
+System_Ext(app_paciente, "App do paciente", "App iOS/Android")
+Container(nginx, "nginx", "nginx 1.27", "Repassa por FastCGI")
+Container(worker, "Worker de filas", "queue:work", "Executa os jobs")
+Container(scheduler, "Scheduler", "schedule:work", "Executa o Kernel agendado")
+ContainerDb(pg, "PostgreSQL", "RDS em produção", "Schema único com tenant_id")
+ContainerDb(redis, "Redis", "ElastiCache em produção", "Fila, cache e sessão")
+ContainerDb(s3, "S3", "Bucket S3 em produção", "Anexos")
+System_Ext(whatsapp, "WhatsApp Cloud API (Meta)", "Graph API da Meta")
+System_Ext(twilio, "Twilio SMS", "API REST da Twilio")
+
+Container_Boundary(laravel, "Aplicação Horalis (PHP-FPM, Laravel 10)") {
+  Component(painel, "Controllers do painel", "app/Http/Controllers, routes/web.php", "Agenda, Agendamento, Paciente, Profissional, ListaEspera, Login (Auth) e GET /health")
+  Component(anexoctl, "AnexoController", "Controller Laravel", "Upload (10 MB) e download por redirect para URL pré-assinada")
+  Component(apiv1, "Controllers da API v1", "app/Http/Controllers/Api/V1, routes/api.php", "AuthController, HorarioController e AgendamentoController (AgendamentoResource)")
+  Component(sanctum, "Sanctum (auth:sanctum)", "laravel/sanctum", "Token opaco por dispositivo emitido a Paciente (HasApiTokens)")
+  Component(identificar, "IdentificarTenant", "Middleware 'tenant'", "Define a clínica da requisição e grava no TenantContext")
+  Component(tenancy, "TenantContext, TenantScope e BelongsToTenant", "app/Tenancy", "Filtra por tenant_id e preenche tenant_id nos models")
+  Component(disp, "Disponibilidade", "app/Agenda", "diaBloqueado, conflita e horários livres; usa config/feriados.php")
+  Component(models, "Models Eloquent", "app/Models", "Agendamento, Paciente, Profissional, Servico, Anexo, Bloqueio, ListaEspera, Tenant e User")
+  Component(cripto, "HashCpf e casts encrypted", "app/Criptografia", "Cifra cpf e notas_clinicas; cpf_hash HMAC-SHA256 para busca")
+  Component(armazenamento, "ArmazenamentoAnexos", "app/Anexos", "Grava em tenants/{tenant}/agendamentos/{id}/ e gera URL de 10 min")
+  Component(evento, "AgendamentoStatusAlterado", "app/Events", "Disparado por Agendamento::alterarStatus")
+  Component(listeners, "RegistrarMudancaDeStatus e AvisarListaEspera", "app/Listeners", "Síncronos: log da mudança e avisado_em da lista de espera")
+  Component(enfileirar, "EnfileirarLembretes", "Artisan lembretes:enfileirar", "A cada 10 min, por clínica, despacha um job por agendamento")
+  Component(job, "EnviarLembreteAgendamento", "app/Jobs, fila notificacoes", "Monta a mensagem, envia e grava lembrete_enviado_em")
+  Component(fabrica, "FabricaDeCanais e CanalComFallback", "app/Lembretes", "Monta a cadeia WhatsApp e depois SMS; lança FalhaNoEnvioDoLembrete")
+  Component(wa, "WhatsAppCloud", "app/Lembretes/Canais", "Implementa CanalLembrete via Graph API")
+  Component(sms, "SmsTwilio", "app/Lembretes/Canais", "Implementa CanalLembrete via Twilio")
+  Component(comandos, "Comandos operacionais", "app/Console/Commands", "relatorios:faltas e pacientes:criptografar, executados sob demanda")
+}
+
+Rel(equipe, nginx, "Painel web", "HTTPS")
+Rel(app_paciente, nginx, "API v1", "HTTPS/JSON")
+Rel(nginx, painel, "Requisições do painel", "FastCGI")
+Rel(nginx, anexoctl, "Anexos", "FastCGI")
+Rel(nginx, apiv1, "Requisições /api/v1", "FastCGI")
+Rel(apiv1, sanctum, "Autentica Bearer")
+Rel(painel, identificar, "Passa pelo middleware (auth, tenant)")
+Rel(sanctum, identificar, "Passa pelo middleware (auth:sanctum, tenant)")
+Rel(identificar, tenancy, "Grava a clínica no TenantContext")
+Rel(painel, disp, "Valida bloqueios e conflitos")
+Rel(apiv1, disp, "Calcula horários livres e valida conflitos")
+Rel(painel, models, "Lê e grava")
+Rel(apiv1, models, "Lê e grava")
+Rel(anexoctl, armazenamento, "Envia e baixa anexos")
+Rel(anexoctl, identificar, "Passa pelo middleware (auth, tenant)")
+Rel(anexoctl, models, "Busca Agendamento e Anexo no escopo da clínica")
+Rel(apiv1, tenancy, "AuthController define a clínica pelo slug no login")
+Rel(comandos, models, "Lê agendamentos e pacientes; filtra a clínica explicitamente")
+Rel(models, tenancy, "Aplica escopo e tenant_id")
+Rel(models, cripto, "Cifra campos sensíveis")
+Rel(models, evento, "alterarStatus dispara")
+Rel(evento, listeners, "Notifica")
+Rel(models, pg, "Consultas e gravações", "SQL (PDO pgsql)")
+Rel(sanctum, pg, "Lê personal_access_tokens", "SQL (PDO pgsql)")
+Rel(painel, redis, "Sessão e cache", "RESP (predis)")
+Rel(armazenamento, s3, "PUT de objeto e URL pré-assinada", "API S3 sobre HTTPS")
+
+Rel(scheduler, enfileirar, "Executa a cada 10 min (App\\Console\\Kernel)", "schedule:work")
+Rel(enfileirar, pg, "Seleciona agendamentos das próximas 24h", "SQL (PDO pgsql)")
+Rel(enfileirar, redis, "Cache::add e dispatch do job", "RESP (predis)")
+Rel(enfileirar, job, "Despacha")
+Rel(worker, job, "Executa o job", "queue:work")
+Rel(worker, redis, "Consome a fila notificacoes", "RESP (predis)")
+Rel(job, models, "Carrega Agendamento e grava lembrete_enviado_em")
+Rel(job, fabrica, "Envia pela cadeia de canais")
+Rel(fabrica, wa, "Tenta primeiro")
+Rel(fabrica, sms, "Fallback")
+Rel(wa, whatsapp, "POST messages (template)", "HTTPS/JSON")
+Rel(sms, twilio, "POST Messages.json", "HTTPS/REST")
+
+note right of job
+  Worker e scheduler
+  • Executam a mesma imagem da aplicação
+  • Scheduler aciona EnfileirarLembretes
+  • Worker executa EnviarLembreteAgendamento
+end note
+
+note right of tenancy
+  Isolamento
+  • Sem clínica no contexto, nada é filtrado
+  • Jobs e comandos rodam sem contexto
+end note
+
+SHOW_LEGEND()
+@enduml

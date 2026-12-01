@@ -1,0 +1,35 @@
+@startuml horalis-c1
+!pragma charset UTF-8
+!include <C4/C4_Context>
+
+LAYOUT_LEFT_RIGHT()
+title C1 • System Context - Horalis
+
+Person(equipe, "Equipe da clínica", "Admin, recepção e profissional: agenda, pacientes, profissionais, lista de espera e anexos")
+Person(paciente, "Paciente", "Marca, reagenda e cancela consultas e recebe lembretes")
+
+System(horalis, "Horalis", "SaaS multi-clínica de agendamento de consultas, com painel web, API para o app e lembretes automáticos")
+
+System_Ext(app_paciente, "App do paciente", "App móvel iOS/Android, fora deste repositório")
+System_Ext(whatsapp, "WhatsApp Cloud API (Meta)", "Entrega a mensagem de template do lembrete")
+System_Ext(twilio, "Twilio SMS", "Entrega o SMS de fallback do lembrete")
+System_Ext(sentry, "Sentry", "Recebe exceções e traces da aplicação")
+
+Rel(equipe, horalis, "Gerencia agenda, pacientes e anexos pelo painel web")
+Rel(paciente, app_paciente, "Usa para ver horários livres e gerenciar consultas")
+Rel(app_paciente, horalis, "Token, horários livres e agendamentos (listar, criar, reagendar, cancelar)", "HTTPS/JSON")
+Rel(horalis, whatsapp, "Envia lembrete de consulta (template lembrete_consulta, pt_BR)")
+Rel(horalis, twilio, "Envia SMS de lembrete quando o WhatsApp não é aceito ou falha")
+Rel(horalis, sentry, "Reporta exceções e traces")
+Rel(whatsapp, paciente, "Entrega o lembrete por WhatsApp")
+Rel(twilio, paciente, "Entrega o lembrete por SMS")
+
+note right of horalis
+  Características
+  • Base compartilhada, dados separados por clínica (tenant)
+  • CPF e notas clínicas cifrados
+  • Lembretes cerca de 24h antes da consulta
+end note
+
+SHOW_LEGEND()
+@enduml

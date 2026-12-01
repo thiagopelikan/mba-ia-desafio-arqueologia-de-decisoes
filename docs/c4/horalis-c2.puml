@@ -1,0 +1,50 @@
+@startuml horalis-c2
+!pragma charset UTF-8
+!include <C4/C4_Container>
+
+LAYOUT_TOP_DOWN()
+title C2 • Container - Horalis
+
+Person(equipe, "Equipe da clínica", "Admin, recepção e profissional")
+Person(paciente, "Paciente", "Usa o app móvel")
+System_Ext(app_paciente, "App do paciente", "App iOS/Android, fora deste repositório")
+
+System_Boundary(horalis, "Horalis") {
+  Container(nginx, "nginx", "nginx 1.27", "Recebe HTTP e repassa ao PHP-FPM; limite de upload de 20 MB")
+  Container(app, "Aplicação Horalis", "PHP 8.2, Laravel 10, PHP-FPM", "Painel Blade e API REST /api/v1; mesma imagem do worker e do scheduler")
+  Container(worker, "Worker de filas", "php artisan queue:work", "Consome a fila notificacoes e envia lembretes; 3 tentativas, timeout de 60 s")
+  Container(scheduler, "Scheduler", "php artisan schedule:work", "Dispara lembretes:enfileirar a cada 10 minutos")
+  ContainerDb(pg, "PostgreSQL", "PostgreSQL 16 (dev); Amazon RDS (produção)", "Schema único com tenant_id; agendamentos, pacientes e tokens")
+  ContainerDb(redis, "Redis", "Redis 7.2 (dev); Amazon ElastiCache (produção)", "Fila, cache, sessão e trava de duplicidade de lembretes")
+  ContainerDb(s3, "S3", "S3Mock 4.7.0 (dev); bucket S3 privado (produção)", "Anexos dos agendamentos, bucket horalis-anexos em dev")
+}
+
+System_Ext(whatsapp, "WhatsApp Cloud API (Meta)", "Graph API da Meta: envio do lembrete por template aprovado")
+System_Ext(twilio, "Twilio SMS", "API REST da Twilio: envio do SMS de fallback")
+System_Ext(sentry, "Sentry", "SaaS de monitoramento: recebe exceções e traces")
+
+Rel(equipe, nginx, "Usa o painel web", "HTTPS")
+Rel(app_paciente, nginx, "Chama a API v1 do paciente", "HTTPS/JSON")
+Rel(paciente, app_paciente, "Usa o app", "Interface móvel")
+Rel(equipe, s3, "Baixa anexo por URL pré-assinada (10 min)", "HTTPS (GET pré-assinado)")
+Rel(nginx, app, "Repassa requisições", "FastCGI")
+Rel(app, pg, "Lê e grava dados das clínicas", "SQL (PDO pgsql)")
+Rel(app, redis, "Sessão e cache", "RESP (predis)")
+Rel(app, s3, "Grava anexos e gera URL pré-assinada", "API S3 sobre HTTPS")
+Rel(scheduler, pg, "Seleciona agendamentos das próximas 24h por clínica", "SQL (PDO pgsql)")
+Rel(scheduler, redis, "Trava Cache::add e enfileira jobs", "RESP (predis)")
+Rel(worker, redis, "Consome jobs da fila notificacoes", "RESP (predis)")
+Rel(worker, pg, "Carrega agendamento e grava lembrete_enviado_em", "SQL (PDO pgsql)")
+Rel(worker, whatsapp, "Envia mensagem de template", "HTTPS/JSON (Bearer)")
+Rel(worker, twilio, "Envia SMS de fallback", "HTTPS/REST (Basic Auth)")
+Rel(app, sentry, "Reporta exceções", "HTTPS (sentry-laravel 4)")
+Rel(worker, sentry, "Reporta exceções", "HTTPS (sentry-laravel 4)")
+
+note right of worker
+  Mesma imagem
+  • app, worker e scheduler usam docker/Dockerfile
+  • Só o comando de inicialização muda
+end note
+
+SHOW_LEGEND()
+@enduml
