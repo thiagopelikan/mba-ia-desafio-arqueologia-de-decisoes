@@ -40,7 +40,7 @@ Opção escolhida: **4. Fila no Redis com worker dedicado**, com o `withoutOverl
 Por que as outras foram recusadas (#arquitetura, 2020-02-11 e 2020-02-12):
 
 - **Opção 1, sozinha:** "a execução seguinte só pula e os lembretes atrasam. resolve a duplicação, não o tempo" (Juliana). Ficou como complemento: "o withoutOverlapping entra junto" (Rafael).
-- **Opção 2:** "o worker fica fazendo polling e lock na tabela jobs o tempo todo, isso pesaria no Postgres, que já fica apertado na VPS de tarde. e ainda tem a dúvida de em qual schema essa tabela ficaria" (Rafael).
+- **Opção 2:** Rafael: "database eu não queria. o worker fica fazendo polling e lock na tabela jobs o tempo todo, isso pesaria no Postgres, que já fica apertado na VPS de tarde". Na mensagem seguinte: "e ainda tem a dúvida de em qual schema essa tabela ficaria".
 - **Opção 3:** "sqs seria legal mas a gente nem tá na aws" (Juliana). Rafael: "não vou abrir conta na aws só pra ter fila. se um dia a gente for pra lá a gente revê".
 - **Opção 4:** "sobe um container de redis na VPS e roda o worker num container separado" (Marcos). Juliana: "redis eu topo, é leve".
 
@@ -57,7 +57,7 @@ Como ficou, nas palavras do Rafael: o comando "vira `lembretes:enfileirar`, só 
 ### Negativas
 
 - Dois componentes novos para operar: o Redis e o processo worker. Na VPS o worker rodava sob supervisor (`scripts/supervisor/horalis-worker.conf`).
-- Os parâmetros do job e do worker precisam ser coerentes entre si. Em 2024-03-11, com o Twilio instável, "o job tava com timeout de 120s e 5 tentativas, e o worker com o timeout default de 60s. o worker matava o job antes, ele voltava pra fila, e às vezes o SMS já tinha saído" (Thiago, 2024-03-12). Os valores foram ajustados em `83763e2`: job com `$timeout = 30`, `$tries = 3` e `$backoff` de 30, 120 e 300 s; worker com `--tries=3 --timeout=60`; `retry_after` de 90 s.
+- Os parâmetros do job e do worker precisam ser coerentes entre si. Em 2024-03-11, com o Twilio instável, "o job tava com timeout de 120s e 5 tentativas, e o worker com o timeout default de 60s. o worker matava o job antes, ele voltava pra fila, e às vezes o SMS já tinha saído" (Thiago, 2024-03-12). Os valores foram ajustados em `83763e2`: job com `$timeout = 30`, `$tries = 3` e `$backoff` de 30, 120 e 300 s; worker com `--tries=3 --timeout=60`. O `retry_after` da conexão Redis, que precisa ser maior que o timeout do worker, "já tá em 90" (Thiago) e não mudou nesse commit.
 - Durante o deploy travado de 2022-04-12, o worker acumulou falhas de lembretes das clínicas não migradas e teve de ser pausado à mão (postmortem).
 
 ## Needs Input

@@ -41,7 +41,7 @@ Opção escolhida: **2. Criptografia por campo, com hash com chave para a busca,
 No código:
 
 - `1be1d22` aplica o cast `encrypted` do Laravel a `Paciente::cpf` e `Agendamento::notas_clinicas`, e muda a coluna `cpf` para `text`.
-- `98ff77d` cria `app/Criptografia/HashCpf.php` (HMAC-SHA256 dos dígitos com `CPF_HASH_KEY`) e a coluna `pacientes.cpf_hash`, preenchida automaticamente ao salvar. A busca e a checagem de duplicidade passam a usar o hash.
+- `98ff77d` cria `app/Criptografia/HashCpf.php` (HMAC-SHA256 dos dígitos com `CPF_HASH_KEY`) e a coluna `pacientes.cpf_hash`, preenchida automaticamente ao salvar. A busca por CPF passa a usar o hash. A checagem de CPF duplicado pelo hash, no cadastro, só entrou na unificação (`827b1b7`).
 - `1896d92` cria o comando `pacientes:criptografar` para converter os dados existentes.
 - `0b019de` adiciona os testes.
 
@@ -67,9 +67,10 @@ A ata de 2022-05-20 registra que "os casts e o `cpf_hash` já estão em produç�
 - **Needs Input:** onde as chaves (`APP_KEY` e `CPF_HASH_KEY`) ficam em produção e se há política de rotação.
 - **Needs Input:** por que outros dados pessoais do paciente, como telefone, e-mail e data de nascimento, ficaram fora da criptografia. A DPO pediu só CPF e notas clínicas, e as fontes não dizem se os demais foram avaliados.
 - **Needs Input:** se o RIPD foi atualizado pela DPO, como ela ofereceu no e-mail.
+- **Needs Input:** se foram adotadas as outras recomendações da DPO que não aparecem no repositório, como "restringir quem tem acesso direto ao banco de produção e manter esse acesso registrado".
 
 ## Evidências
 
-- **Commits:** `1be1d22` (2022-05-10, criptografia de CPF e notas clínicas), `98ff77d` (2022-05-12, busca de paciente por CPF com hash), `1896d92` (2022-05-17, comando para criptografar dados existentes), `0b019de` (2022-05-24, testes de criptografia e busca por CPF).
+- **Commits:** `1be1d22` (2022-05-10, criptografia de CPF e notas clínicas), `98ff77d` (2022-05-12, busca de paciente por CPF com hash), `1896d92` (2022-05-17, comando para criptografar dados existentes), `0b019de` (2022-05-24, testes de criptografia e busca por CPF), `827b1b7` (2022-06-28, checagem de CPF duplicado pelo hash).
 - **Arquivos:** `app/Models/Paciente.php`, `app/Models/Agendamento.php`, `app/Criptografia/HashCpf.php`, `app/Http/Controllers/PacienteController.php`, `app/Console/Commands/CriptografarDadosPacientes.php`, `config/app.php`, `database/migrations/2022_05_10_142000_altera_cpf_para_text_em_pacientes.php`, `database/migrations/2022_05_12_110000_add_cpf_hash_to_pacientes_table.php`, `tests/Feature/CriptografiaTest.php`, `tests/Unit/HashCpfTest.php`.
 - **Rastros:** `contexto/emails/2022-05-03-dpo-criptografia.md` (e-mail da DPO de 2022-05-03, resposta e encaminhamento de 2022-05-04), `contexto/atas/2022-05-20-reuniao-tenancy.md` (Condição para a migração).

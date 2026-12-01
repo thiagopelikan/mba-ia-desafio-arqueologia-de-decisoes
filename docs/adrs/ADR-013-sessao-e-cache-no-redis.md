@@ -13,6 +13,7 @@ decision-makers: Rafael Lima (CTO), Thiago Fonseca, Juliana Prado
 - **Decisores:** Rafael Lima, Thiago Fonseca, Juliana Prado
 - **Relações:**
   - depends on [ADR-011: Migração da produção da VPS para a AWS](ADR-011-migracao-da-producao-para-a-aws.md)
+  - depends on [ADR-007: Fila Redis com worker dedicado para o envio dos lembretes](ADR-007-fila-redis-com-worker-dedicado-para-lembretes.md)
   - relates to [ADR-012: Anexos no S3 privado, com download por URL pré-assinada](ADR-012-anexos-no-s3-com-url-pre-assinada.md)
 
 ## Contexto e problema
@@ -22,7 +23,7 @@ No mesmo incidente dos anexos ([ADR-012](ADR-012-anexos-no-s3-com-url-pre-assina
 ## Fatores de decisão
 
 - Rodar mais de uma instância atrás do balanceador sem deslogar a equipe.
-- Aproveitar o que já existe. Rafael: "que a gente já tem no ElastiCache"; "sessão é só SESSION_DRIVER=redis, usa a conexão que já existe".
+- Aproveitar o que já existe. Rafael: "que a gente já tem no ElastiCache"; "sessão é só SESSION_DRIVER=redis, usa a conexão que já existe". O Redis existia por causa da fila ([ADR-007](ADR-007-fila-redis-com-worker-dedicado-para-lembretes.md)).
 
 ## Opções consideradas
 

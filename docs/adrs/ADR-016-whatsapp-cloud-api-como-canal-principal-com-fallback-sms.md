@@ -60,7 +60,7 @@ O canal único configurado por `LEMBRETES_CANAL` ([ADR-008](ADR-008-sms-via-twil
 ### Negativas
 
 - Dependência de um segundo provedor externo, a Meta, e de um template aprovado no gerenciador dela (`WHATSAPP_TEMPLATE`).
-- O aceite precisa ser coletado. Beatriz: "o aceite fica no cadastro do paciente no painel. no app entra na próxima versão". No HEAD, a API `/api/v1` não tem campo de aceite.
+- O aceite precisa ser coletado. Beatriz: "o aceite fica no cadastro do paciente no painel. no app entra na próxima versão". No HEAD, a API /api/v1 não tem campo de aceite.
 - A ordem dos canais é a mesma para todas as clínicas (`config/lembretes.php`).
 - O canal de e-mail deixou de ser alcançável: a `FabricaDeCanais` só conhece `whatsapp` e `sms`. O código dele foi apagado em 2023-12-05 (`5b4aca3`, "chore: remove canal de e-mail dos lembretes").
 

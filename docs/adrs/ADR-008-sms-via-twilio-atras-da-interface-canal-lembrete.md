@@ -8,16 +8,17 @@ decision-makers: Rafael Lima (CTO), Helena Duarte (CEO), Marcos Teixeira, Julian
 
 ## Metadados
 
-- **Status:** Accepted (emendada por ADR-016: o SMS deixou de ser o canal único e virou fallback do WhatsApp)
+- **Status:** Accepted
 - **Data:** 2020-03-10 (#arquitetura, Rafael: "vamos de SMS"; mesmo dia do commit `850b301`)
 - **Decisores:** Rafael Lima, Helena Duarte, Marcos Teixeira, Juliana Prado
 - **Relações:**
   - amended by [ADR-016: WhatsApp (Cloud API da Meta) como canal principal dos lembretes, com fallback para SMS](ADR-016-whatsapp-cloud-api-como-canal-principal-com-fallback-sms.md)
   - depends on [ADR-007: Fila Redis com worker dedicado para o envio dos lembretes](ADR-007-fila-redis-com-worker-dedicado-para-lembretes.md)
+  - relates to [ADR-005: Lembretes enviados de forma síncrona por comando agendado no cron](ADR-005-lembretes-sincronos-por-comando-agendado-no-cron.md)
 
 ## Contexto e problema
 
-Até março de 2020 o lembrete saía só por e-mail. Helena relatou no #arquitetura em 2020-03-10: "conversei com 6 clínicas essa semana e todas falam a mesma coisa: paciente não lê e-mail". Segundo ela, a Odonto Vila Mariana mediu as faltas, que "subiram pra 22% em fevereiro". As clínicas pediam SMS e, "muitas", WhatsApp.
+Até março de 2020 o lembrete saía só por e-mail, o canal do MVP ([ADR-005](ADR-005-lembretes-sincronos-por-comando-agendado-no-cron.md)). A ADR-016 emendou esta decisão: o SMS deixou de ser o canal único e virou fallback do WhatsApp. Helena relatou no #arquitetura em 2020-03-10: "conversei com 6 clínicas essa semana e todas falam a mesma coisa: paciente não lê e-mail". Segundo ela, a Odonto Vila Mariana mediu as faltas, que "subiram pra 22% em fevereiro". As clínicas pediam SMS e, "muitas", WhatsApp.
 
 ## Fatores de decisão
 
@@ -39,7 +40,7 @@ Opção escolhida: **4. SMS via Twilio atrás da interface `CanalLembrete`**, co
 
 - **Opção 1:** recusada. Helena: "acho que não resolve. o paciente não abre o e-mail, não é questão de horário". Rafael: "ficar só no e-mail não resolve as faltas. vamos de SMS".
 - **Opção 2:** adiada. Juliana: "whatsapp oficial hoje é bem burocrático".
-- **Opção 3:** recusada em favor da 4. Rafael: "o job não chama o Twilio direto. cria uma interface `CanalLembrete` com `enviar($paciente, $mensagem)`, e o e-mail vira só uma implementação dela. o SMS é outra implementação. quando vier whatsapp é só mais uma."
+- **Opção 3:** recusada em favor da 4. Rafael, em duas mensagens seguidas: "ok. então o job não chama o Twilio direto. cria uma interface `CanalLembrete` com `enviar($paciente, $mensagem)`, e o e-mail vira só uma implementação dela"; "o SMS é outra implementação. quando vier whatsapp é só mais uma".
 - **Provedor:** "olhei o Twilio, API simples e tem número brasileiro" (Rafael).
 - **Quem escolhe o canal:** Juliana perguntou se seria a clínica nas configurações. Rafael: "por enquanto simples: um canal pra todo mundo, configurado no .env".
 
@@ -61,7 +62,7 @@ No código: `850b301` cria a interface `app/Lembretes/CanalLembrete.php` e a imp
 
 ## Needs Input
 
-- **Needs Input:** se outros provedores de SMS foram comparados com o Twilio. Só consta que Rafael "olhou o Twilio".
+- **Needs Input:** se outros provedores de SMS foram comparados com o Twilio. Só consta a frase do Rafael: "olhei o Twilio, API simples e tem número brasileiro".
 
 ## Evidências
 

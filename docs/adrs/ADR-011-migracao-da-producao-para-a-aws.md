@@ -63,7 +63,7 @@ Opção escolhida: **produção na AWS.** O que as fontes permitem afirmar sobre
 - **Needs Input:** quais alternativas foram avaliadas.
 - **Needs Input:** quando e por quem a decisão foi tomada. O primeiro indício no histórico é `69b2887` (2021-05-11), e o anúncio é de 2021-06-07.
 - **Needs Input:** em que serviço de computação rodam a aplicação, o worker e o scheduler, e como a pipeline de deploy está definida. Nada disso está versionado.
-- **Needs Input:** em 2020 o SQS foi recusado "porque a gente nem tá na aws", com a promessa "se um dia a gente for pra lá a gente revê" ([ADR-007](ADR-007-fila-redis-com-worker-dedicado-para-lembretes.md)). Não há registro dessa revisão.
+- **Needs Input:** em 2020 o SQS foi recusado porque, nas palavras da Juliana, "a gente nem tá na aws", com a promessa do Rafael "se um dia a gente for pra lá a gente revê" ([ADR-007](ADR-007-fila-redis-com-worker-dedicado-para-lembretes.md)). Não há registro dessa revisão.
 
 ## Evidências
 

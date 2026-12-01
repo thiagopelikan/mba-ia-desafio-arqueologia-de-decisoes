@@ -19,7 +19,13 @@ O objetivo foi reconstruir, a partir do código, do histórico do git e de rastr
 1. Este README.
 2. [`docs/HLD.md`](docs/HLD.md): como o sistema é hoje.
 3. [`docs/adrs/README.md`](docs/adrs/README.md): a linha do tempo e o grafo.
-4. As ADRs na ordem das quatro linhas de evolução descritas no índice: isolamento (003, 014, 015), infraestrutura (004, 011, 006, 012, 013), lembretes (005, 007, 008, 016) e API (009, 010).
+4. As ADRs pelos grupos do grafo do índice:
+   - base: 001 e 002;
+   - isolamento e dados sensíveis: 003, 014 e 015;
+   - hospedagem: 004 e 011;
+   - estado fora das instâncias: 006, 012 e 013;
+   - lembretes: 005, 007, 008 e 016;
+   - API do app: 009 e 010.
 5. Os diagramas C4 para visualizar.
 
 Para ver os diagramas:
@@ -42,7 +48,8 @@ Ferramentas sem IA usadas para verificar o que a IA produziu:
 - `git`: `cat-file -e` para hashes e `log main -- <caminho>` para caminhos;
 - PlantUML: `-checkonly` e render em PNG para inspeção visual, com a versão local (1.2026.6) e com o `plantuml.jar` oficial das releases (1.2026.10), como o avaliador faz;
 - mermaid-cli: renderiza cada bloco Mermaid para validar a sintaxe;
-- um script Python ([`docs/adrs/_processo/validar_adrs.py`](docs/adrs/_processo/validar_adrs.py)) que reproduz as checagens mecânicas do avaliador.
+- um script Python ([`docs/adrs/_processo/validar_adrs.py`](docs/adrs/_processo/validar_adrs.py)) que reproduz as checagens mecânicas do avaliador;
+- outro script ([`docs/adrs/_processo/conferir_citacoes.py`](docs/adrs/_processo/conferir_citacoes.py)) que procura literalmente nas fontes cada citação entre aspas.
 
 ## Como o trabalho foi organizado
 
@@ -53,12 +60,19 @@ Tudo aconteceu numa sessão do Claude Code. Eu passei o enunciado completo e ped
 3. **Histórico completo com arquivos tocados** (`git log --reverse --name-status`). Com ele, montei o mapa de commits por tema e procurei corpo de mensagem nos commits; só os reverts têm. Em seguida, `git show` nos commits de cada decisão candidata, para confirmar no diff o que mudou de fato: o `search_path` por schema, o job da fila, o `match` da fábrica de canais, a URL pré-assinada, os casts `encrypted` e o `tenant_id`.
 4. **Código do HEAD:** `docker-compose.yml`, rotas, kernels, tenancy, lembretes, anexos, models, migrations e configs. Essa leitura é a base do HLD e dos riscos.
 5. **Mapeamento independente em paralelo.** Enquanto eu lia, o `adr-analyzer` fez o mapeamento por conta própria. A comparação das duas listas revelou os erros descritos abaixo.
-6. **Seleção das decisões.** Apliquei a regra dos 3 Es, o teto de 16 ADRs e a regra de data: a data da ADR precisa coincidir com um commit ou rastro citado e cair entre o primeiro registro da decisão e o último commit que a implementa. Ficaram 16 ADRs e 16 candidatos descartados.
+6. **Seleção das decisões.** Apliquei a regra dos 3 Es, o teto de 16 ADRs e a regra de data: a data da ADR precisa coincidir com um commit ou rastro citado e cair entre o primeiro registro da decisão e o último commit que a implementa. Ficaram 16 ADRs e, depois da regressão, 22 candidatos descartados.
 7. **ADRs, uma a uma, com citação literal das fontes.** Cada porquê traz quem disse e onde. O que nenhuma fonte responde virou Needs Input. Depois rodei o script de validação.
 8. **Índice:** a tabela da linha do tempo e o grafo Mermaid, com as setas derivadas dos metadados. O script confere par a par se cada relação dos metadados tem seta e se cada seta tem relação. O mermaid-cli confirmou a renderização.
 9. **HLD conferido no código,** com links para as ADRs vigentes e uma seção "O que não existe mais", para que um agente não trate o `ARQUITETURA.md` de 2019 como atual.
 10. **C4 a partir do HLD.** O agente fez o rascunho e eu conferi no código, no `-checkonly` e na imagem renderizada.
-11. **Verificação final das restrições:** `merge-base --is-ancestor` e o `diff --stat` fora das pastas permitidas.
+11. **Verificação das restrições:** `merge-base --is-ancestor` e o `diff --stat` fora das pastas permitidas.
+12. **Regressão antes do push**, pedida por mim depois da primeira versão completa. Foram quatro frentes:
+    - um script que procura nas fontes cada trecho entre aspas das ADRs e do HLD ([`conferir_citacoes.py`](docs/adrs/_processo/conferir_citacoes.py));
+    - a reconferência, no diff, de cada fato atribuído a um commit;
+    - a lista de todos os commits não citados na entrega, revisados um a um atrás de candidatos esquecidos;
+    - os casos de borda do avaliador: rotas entre crases que parecem caminho, caminhos dentro de citações e o YAML do front matter.
+    
+    O que a regressão encontrou está no erro 8.
 
 ## Prompts
 
@@ -121,7 +135,14 @@ código do repositório qualquer afirmação antes de desenhá-la.
 8. Ao final, rode `plantuml -checkonly docs/c4/*.puml` e corrija até o código de saída ser 0.
 ```
 
-**4. A pergunta de controle aplicada a cada afirmação**, nas saídas dos subagentes e no texto do próprio agente principal:
+**4. Pedido de regressão antes do push** (meu, depois de revisar a primeira versão):
+
+```text
+antes do push, faça uma regressão para encontrar eventuais esquecimentos, casos não
+mapeados, exceções que deixamos passar
+```
+
+**5. A pergunta de controle aplicada a cada afirmação**, nas saídas dos subagentes e no texto do próprio agente principal:
 
 ```text
 De onde saiu isso? Cite o commit (hash), o arquivo ou a linha do rastro.
@@ -167,6 +188,23 @@ Os erros abaixo aconteceram nesta entrega. Para cada um vai a evidência que o d
    - **Evidência:** nenhuma fonte fala de backup na AWS. O Slack de 2021-08-18 diz "testei upload e download alternando instância", sem mencionar login. A frase da semana seguinte era um plano condicional ("o resto na semana que vem se não aparecer problema").
    - **Correção:** as três frases foram reescritas para dizer só o que a fonte diz.
 
+8. **Erros do próprio agente principal que só a regressão pegou.**
+   - **Citações costuradas ou alteradas.** O `conferir_citacoes.py` não achou nas fontes cinco trechos entre aspas:
+     - em [ADR-011](docs/adrs/ADR-011-migracao-da-producao-para-a-aws.md), apareceu "porque a gente nem tá na aws", mas o Slack diz "sqs seria legal mas a gente nem tá na aws";
+     - em [ADR-008](docs/adrs/ADR-008-sms-via-twilio-atras-da-interface-canal-lembrete.md), apareceu "olhou o Twilio", mas o original é "olhei o Twilio";
+     - no R14 do HLD, apareceu "para a próxima versão", mas o original é "no app entra na próxima versão";
+     - em [ADR-007](docs/adrs/ADR-007-fila-redis-com-worker-dedicado-para-lembretes.md) e na ADR-008, mensagens diferentes do Slack tinham sido juntadas numa citação só.
+     
+     Todos os trechos foram reescritos para ficarem idênticos à fonte, ou separados em citações distintas.
+   - **Fatos atribuídos ao commit errado.** A reconferência dos diffs mostrou quatro casos:
+     - o `retry_after` de 90 s não mudou em `83763e2`, porque "já tá em 90" (Thiago);
+     - o `72295a3` não cria o disco `s3`, só adiciona o driver, as variáveis e o S3 local;
+     - a checagem de CPF duplicado pelo hash entrou em `827b1b7`, não em `98ff77d`;
+     - o "Próximos passos" do `ARQUITETURA.md` entrou em `fd9a487`, não em `dd800dc`.
+   - **Fato que faltava.** O `4115d91` filtrava só `status = agendado`, então agendamentos confirmados ficaram sem lembrete até `c068e49` (2025). A [ADR-005](docs/adrs/ADR-005-lembretes-sincronos-por-comando-agendado-no-cron.md) dizia apenas que o commit ignorava cancelados.
+   - **Candidatos esquecidos.** A lista de commits não citados levou a sete linhas novas na tabela de descartes, entre elas a push notification do app (citada no Slack, sem nenhum commit) e o fuso padrão. Levou também à senha do app cadastrada pela recepção (`7e10085`), que entrou na ADR-010 e no risco R18 do HLD.
+   - **Rotas entre crases.** Tokens como `/api/v1` entre crases nas ADRs poderiam ser lidos como caminho por uma checagem automática (`git log -- /api/v1` falha). Ficaram sem crase. A chave do S3 virou prosa, e duas citações do Slack que continham caminhos inexistentes foram reescritas.
+
 ## Decisões de julgamento em situações que o enunciado não mapeia
 
 - **Teto de 16 ADRs.** O mapeamento independente chegou a 17 candidatos. Fundi "interface `CanalLembrete`" com "SMS via Twilio", que é a mesma conversa e a mesma decisão do Rafael em 2020-03-10. Mantive como ADRs próprias as decisões de 2019 que foram desfeitas: lembrete síncrono, disco local e VPS. Sem elas, as relações `supersedes` que as fontes sustentam não teriam como ser registradas.
@@ -177,6 +215,7 @@ Os erros abaixo aconteceram nesta entrega. Para cada um vai a evidência que o d
 
 ## Verificação final
 
+- `python3 -I docs/adrs/_processo/conferir_citacoes.py . docs/adrs/ADR-*.md docs/HLD.md`: as citações das ADRs e do HLD batem com as fontes. Os únicos trechos que o script ainda aponta são falsos positivos: rótulos de diagramas Mermaid, aspas internas trocadas por simples e um texto da ADR-001 lido entre duas citações.
 - `python3 -I docs/adrs/_processo/validar_adrs.py .` confere 16 ADRs: nomes, numeração contínua, datas em ordem, status, seções, hashes, caminhos, relações bidirecionais e coerência com o Mermaid. Resultado: nenhum erro.
 - `java -jar plantuml.jar -checkonly "docs/c4/*.puml"` retorna 0 com o jar oficial 1.2026.10. Os PNGs foram gerados à parte e inspecionados.
 - `git merge-base --is-ancestor 683762f main` retorna 0.

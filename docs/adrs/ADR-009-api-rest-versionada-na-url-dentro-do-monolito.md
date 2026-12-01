@@ -4,7 +4,7 @@ date: 2021-02-17
 decision-makers: Rafael Lima (CTO), Beatriz Nogueira, Marcos Teixeira
 ---
 
-# ADR-009: API REST versionada na URL (`/api/v1`), dentro do monólito, para o app do paciente
+# ADR-009: API REST versionada na URL (/api/v1), dentro do monólito, para o app do paciente
 
 ## Metadados
 
@@ -26,7 +26,7 @@ Em fevereiro de 2021 Rafael e Beatriz fecharam o escopo da primeira versão do a
 
 ## Opções consideradas
 
-1. **REST com a versão na URL (`/api/v1/...`)**, no mesmo monólito, em `routes/api.php`. Proposta da Beatriz.
+1. **REST com a versão na URL (/api/v1/...)**, no mesmo monólito, em `routes/api.php`. Proposta da Beatriz.
 2. **REST com a versão no header.** Marcos: "versão no header não seria mais 'correto'?".
 3. **API GraphQL.** Planejada no `docs/ARQUITETURA.md` de 2019 ("App do paciente em React Native, consumindo uma API GraphQL"). Não aparece na discussão de 2021.
 

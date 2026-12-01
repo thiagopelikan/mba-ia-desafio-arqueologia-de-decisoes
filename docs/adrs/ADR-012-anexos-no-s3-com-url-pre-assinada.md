@@ -17,13 +17,13 @@ decision-makers: Rafael Lima (CTO), Thiago Fonseca, Juliana Prado
 
 ## Contexto e problema
 
-Em 2021-08-09 Thiago subiu "a segunda instância da aplicação atrás do balanceador". No dia seguinte a Clínica Movimento disse que "o anexo sumiu": o exame enviado de manhã dava 404, de forma intermitente. Juliana achou a causa: "anexo vai pra storage/app/anexos, disco local do servidor. upload caiu numa instância e o download na outra" ([ADR-006](ADR-006-anexos-no-disco-local-do-servidor.md)). Rafael mandou tirar a segunda instância "por enquanto".
+Em 2021-08-09 Thiago subiu "a segunda instância da aplicação atrás do balanceador". No dia seguinte a Clínica Movimento disse que "o anexo sumiu": o exame enviado de manhã dava 404, de forma intermitente. Juliana achou a causa: o anexo ia para o disco local do servidor, e o "upload caiu numa instância e o download na outra" ([ADR-006](ADR-006-anexos-no-disco-local-do-servidor.md)). Rafael mandou tirar a segunda instância "por enquanto".
 
 ## Fatores de decisão
 
 - Rodar mais de uma instância da aplicação: o arquivo não pode depender da máquina que recebeu o upload.
 - Documento de saúde nunca público. Rafael: "o arquivo nunca fica público".
-- Acesso mínimo. Thiago: "bucket com bloqueio de acesso público e criptografia, e uma role pra aplicação só com put/get nele".
+- Acesso mínimo. Thiago se comprometeu a criar o "bucket com bloqueio de acesso público e criptografia", com uma role da aplicação que só pode gravar e ler objetos nele.
 
 ## Opções consideradas
 
@@ -38,8 +38,8 @@ Rafael (#arquitetura, 2021-08-10): "anexos vão pro S3. download por URL pré-as
 
 No código:
 
-- `72295a3` cria o disco `s3` e um serviço S3 local no compose. Era MinIO; desde `23ac85a`, o S3Mock da Adobe.
-- `1eec607` cria `app/Anexos/ArmazenamentoAnexos.php`. Os arquivos vão para `tenants/{tenant}/agendamentos/{id}/{uuid}.{ext}`, e o download (`AnexoController::show`) redireciona para uma URL temporária de 10 minutos (`VALIDADE_MINUTOS = 10`).
+- `72295a3` adiciona o driver S3 do Flysystem (`composer.json`), as variáveis do disco `s3` (`.env.example`) e um serviço S3 local no compose. O disco `s3` já existia na configuração padrão do Laravel. Era MinIO; desde `23ac85a`, o S3Mock da Adobe.
+- `1eec607` cria `app/Anexos/ArmazenamentoAnexos.php`. Cada arquivo ganha uma chave formada pelo id da clínica, pelo id do agendamento e por um UUID, e o download (`AnexoController::show`) redireciona para uma URL temporária de 10 minutos (`VALIDADE_MINUTOS = 10`).
 - `220dd2e` cria o comando `anexos:migrar-para-s3`, que copiou "uns 41 mil arquivos" (2021-08-18). Juliana apagou os arquivos locais depois de conferir as contagens (2021-08-19).
 
 ## Consequências
@@ -62,6 +62,6 @@ No código:
 
 ## Evidências
 
-- **Commits:** `72295a3` (2021-08-10, disco S3 e S3 local no compose), `1eec607` (2021-08-11, anexos no S3 com URL temporária), `220dd2e` (2021-08-12, comando de migração para o S3), `6ac7756` (2021-08-24, content-type), `d7a7363` (2022-08-09, remove o comando já executado), `23ac85a` (2025-07-08, bucket criado na subida do S3 local).
+- **Commits:** `72295a3` (2021-08-10, driver S3 e S3 local no compose), `1eec607` (2021-08-11, anexos no S3 com URL temporária), `220dd2e` (2021-08-12, comando de migração para o S3), `6ac7756` (2021-08-24, content-type), `d7a7363` (2022-08-09, remove o comando já executado), `23ac85a` (2025-07-08, bucket criado na subida do S3 local).
 - **Arquivos:** `app/Anexos/ArmazenamentoAnexos.php`, `app/Http/Controllers/AnexoController.php`, `config/filesystems.php`, `app/Console/Commands/MigrarAnexosParaS3.php` (só no histórico), `docker-compose.yml`, `.env.example`, `tests/Feature/Painel/AnexoTest.php`.
 - **Rastros:** `contexto/slack/arquitetura.md` (2021-08-10 a 2021-08-19).

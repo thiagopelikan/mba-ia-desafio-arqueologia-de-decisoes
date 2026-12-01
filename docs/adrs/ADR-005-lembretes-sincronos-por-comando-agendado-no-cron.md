@@ -36,7 +36,7 @@ Opção escolhida: **1. Envio síncrono dentro do comando agendado**.
 
 Juliana descreveu no #arquitetura em 2019-06-03: "comando `lembretes:enviar` no cron a cada 10 min, pega quem tem atendimento nas próximas 24h e manda". Rafael respondeu: "boa. por enquanto síncrono mesmo, são 3 clínicas".
 
-No código (`2187466`), o `app/Console/Kernel.php` agenda `lembretes:enviar` a cada dez minutos. O comando percorre as clínicas trocando de schema, busca os agendamentos das próximas 24 horas sem `lembrete_enviado_em`, envia o e-mail na hora e grava `lembrete_enviado_em`. Na VPS, o crontab chama `schedule:run` a cada minuto (`48fa4b5`). Em `4115d91` o comando passou a ignorar agendamentos cancelados.
+No código (`2187466`), o `app/Console/Kernel.php` agenda `lembretes:enviar` a cada dez minutos. O comando percorre as clínicas trocando de schema, busca os agendamentos das próximas 24 horas sem `lembrete_enviado_em`, envia o e-mail na hora e grava `lembrete_enviado_em`. Na VPS, o crontab chama `schedule:run` a cada minuto (`48fa4b5`). Em `4115d91` ("nao mandar lembrete pra agendamento cancelado") o comando passou a selecionar só o status `agendado`. Com isso, agendamentos `confirmado` também ficaram sem lembrete. Esse filtro passou para o comando de enfileirar e só foi corrigido em 2025 (`c068e49`, "fix: lembrete para agendamento confirmado").
 
 ## Consequências
 
@@ -57,6 +57,6 @@ No código (`2187466`), o `app/Console/Kernel.php` agenda `lembretes:enviar` a c
 
 ## Evidências
 
-- **Commits:** `2187466` (2019-06-04, lembrete de consulta por e-mail), `4115d91` (2019-07-05, não mandar lembrete para cancelado), `48fa4b5` (2019-06-25, crontab na VPS), `d79772d` (2020-02-17, substituição por `lembretes:enfileirar`).
+- **Commits:** `2187466` (2019-06-04, lembrete de consulta por e-mail), `4115d91` (2019-07-05, não mandar lembrete para cancelado), `c068e49` (2025-04-15, correção para confirmados), `48fa4b5` (2019-06-25, crontab na VPS), `d79772d` (2020-02-17, substituição por `lembretes:enfileirar`).
 - **Arquivos:** `app/Console/Commands/EnviarLembretes.php` e `app/Mail/LembreteConsulta.php` (só no histórico), `app/Console/Kernel.php`, `database/migrations/2019_06_04_151000_add_lembrete_enviado_em_to_agendamentos_table.php`.
 - **Rastros:** `contexto/atas/2019-04-02-kickoff-tecnico.md` (seções 1 e 2), `contexto/slack/arquitetura.md` (2019-06-03, 2020-02-11), `docs/ARQUITETURA.md` (Lembretes).

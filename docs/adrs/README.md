@@ -20,12 +20,12 @@ Porta de entrada das decisões que moldaram a Horalis de 2019 a 2025, reconstru�
 | 005 | [Lembretes enviados de forma síncrona por comando agendado no cron](ADR-005-lembretes-sincronos-por-comando-agendado-no-cron.md) | Superseded | 2019-06-03 | superseded by 007 |
 | 006 | [Anexos armazenados no disco local do servidor](ADR-006-anexos-no-disco-local-do-servidor.md) | Superseded | 2019-06-07 | superseded by 012 |
 | 007 | [Fila Redis com worker dedicado para o envio dos lembretes](ADR-007-fila-redis-com-worker-dedicado-para-lembretes.md) | Accepted | 2020-02-12 | supersedes 005; relates to 011 |
-| 008 | [Lembretes por SMS via Twilio, atrás de uma interface de canal](ADR-008-sms-via-twilio-atras-da-interface-canal-lembrete.md) | Accepted | 2020-03-10 | amended by 016; depends on 007 |
+| 008 | [Lembretes por SMS via Twilio, atrás de uma interface de canal](ADR-008-sms-via-twilio-atras-da-interface-canal-lembrete.md) | Accepted | 2020-03-10 | amended by 016; depends on 007; relates to 005 |
 | 009 | [API REST versionada na URL (`/api/v1`), dentro do monólito](ADR-009-api-rest-versionada-na-url-dentro-do-monolito.md) | Accepted | 2021-02-17 | depends on 001 |
 | 010 | [Autenticação do app com tokens opacos do Laravel Sanctum](ADR-010-autenticacao-do-app-com-tokens-opacos-do-sanctum.md) | Accepted | 2021-02-17 | depends on 009; relates to 015 |
 | 011 | [Migração da produção da VPS para a AWS](ADR-011-migracao-da-producao-para-a-aws.md) | Accepted | 2021-06-07 | supersedes 004 |
 | 012 | [Anexos no S3 privado, com download por URL pré-assinada](ADR-012-anexos-no-s3-com-url-pre-assinada.md) | Accepted | 2021-08-10 | supersedes 006; depends on 011 |
-| 013 | [Sessão e cache no Redis compartilhado entre as instâncias](ADR-013-sessao-e-cache-no-redis.md) | Accepted | 2021-08-10 | depends on 011; relates to 012 |
+| 013 | [Sessão e cache no Redis compartilhado entre as instâncias](ADR-013-sessao-e-cache-no-redis.md) | Accepted | 2021-08-10 | depends on 011, 007; relates to 012 |
 | 014 | [Criptografia de CPF e notas clínicas em nível de campo](ADR-014-criptografia-de-cpf-e-notas-clinicas-por-campo.md) | Accepted | 2022-05-04 | — |
 | 015 | [Schema único com `tenant_id` e escopo global na aplicação](ADR-015-schema-unico-com-tenant-id-e-escopo-global.md) | Accepted | 2022-05-20 | supersedes 003; depends on 014 |
 | 016 | [WhatsApp (Cloud API da Meta) como canal principal, com fallback para SMS](ADR-016-whatsapp-cloud-api-como-canal-principal-com-fallback-sms.md) | Accepted | 2023-09-12 | amends 008 |
@@ -40,21 +40,14 @@ As decisões estão agrupadas por linha de evolução. Dentro de cada grupo, as 
 
 ```mermaid
 flowchart RL
-    subgraph BASE["Base da aplicação"]
-        ADR001["ADR-001<br/>Monólito Laravel + Blade<br/>2019-04-01 · Accepted"]
-        ADR002["ADR-002<br/>PostgreSQL<br/>2019-04-01 · Accepted"]
-    end
-    subgraph TEN["Isolamento das clínicas e dados sensíveis"]
-        ADR003["ADR-003<br/>Schema por clínica<br/>2019-04-02 · Superseded"]
-        ADR014["ADR-014<br/>Criptografia por campo<br/>2022-05-04 · Accepted"]
-        ADR015["ADR-015<br/>Schema único + tenant_id<br/>2022-05-20 · Accepted"]
-    end
-    subgraph INFRA["Infraestrutura e estado"]
-        ADR004["ADR-004<br/>VPS única<br/>2019-04-02 · Superseded"]
+    subgraph ESTADO["Estado fora das instâncias"]
         ADR006["ADR-006<br/>Anexos em disco local<br/>2019-06-07 · Superseded"]
-        ADR011["ADR-011<br/>Migração para a AWS<br/>2021-06-07 · Accepted"]
         ADR012["ADR-012<br/>Anexos no S3<br/>2021-08-10 · Accepted"]
         ADR013["ADR-013<br/>Sessão e cache no Redis<br/>2021-08-10 · Accepted"]
+    end
+    subgraph INFRA["Hospedagem"]
+        ADR004["ADR-004<br/>VPS única<br/>2019-04-02 · Superseded"]
+        ADR011["ADR-011<br/>Migração para a AWS<br/>2021-06-07 · Accepted"]
     end
     subgraph LEM["Lembretes"]
         ADR005["ADR-005<br/>Lembretes síncronos no cron<br/>2019-06-03 · Superseded"]
@@ -62,9 +55,18 @@ flowchart RL
         ADR008["ADR-008<br/>SMS Twilio + CanalLembrete<br/>2020-03-10 · Accepted"]
         ADR016["ADR-016<br/>WhatsApp + fallback SMS<br/>2023-09-12 · Accepted"]
     end
+    subgraph TEN["Isolamento das clínicas e dados sensíveis"]
+        ADR003["ADR-003<br/>Schema por clínica<br/>2019-04-02 · Superseded"]
+        ADR014["ADR-014<br/>Criptografia por campo<br/>2022-05-04 · Accepted"]
+        ADR015["ADR-015<br/>Schema único + tenant_id<br/>2022-05-20 · Accepted"]
+    end
     subgraph API["API do app do paciente"]
         ADR009["ADR-009<br/>API REST /api/v1<br/>2021-02-17 · Accepted"]
         ADR010["ADR-010<br/>Sanctum<br/>2021-02-17 · Accepted"]
+    end
+    subgraph BASE["Base da aplicação"]
+        ADR001["ADR-001<br/>Monólito Laravel + Blade<br/>2019-04-01 · Accepted"]
+        ADR002["ADR-002<br/>PostgreSQL<br/>2019-04-01 · Accepted"]
     end
 
     ADR007 -->|supersedes| ADR005
@@ -78,10 +80,12 @@ flowchart RL
     ADR010 -.->|depends on| ADR009
     ADR012 -.->|depends on| ADR011
     ADR013 -.->|depends on| ADR011
+    ADR013 -.->|depends on| ADR007
     ADR015 -.->|depends on| ADR014
     ADR007 -.->|relates to| ADR011
     ADR010 -.->|relates to| ADR015
     ADR013 -.->|relates to| ADR012
+    ADR008 -.->|relates to| ADR005
 
     classDef superseded fill:#e5e5e5,stroke:#8a8a8a,color:#555555
     classDef accepted fill:#e8f3ec,stroke:#2f7d4f,color:#1b3d29
@@ -113,7 +117,7 @@ flowchart RL
 | [011](ADR-011-migracao-da-producao-para-a-aws.md) | — | **Por que a AWS**, alternativas, quem e quando decidiu, computação e pipeline |
 | [012](ADR-012-anexos-no-s3-com-url-pre-assinada.md) | — | Alternativas ao S3 |
 | [013](ADR-013-sessao-e-cache-no-redis.md) | — | Por que o cache também foi para o Redis |
-| [014](ADR-014-criptografia-de-cpf-e-notas-clinicas-por-campo.md) | — | Confirmação da conversão, gestão de chaves, outros campos, RIPD |
+| [014](ADR-014-criptografia-de-cpf-e-notas-clinicas-por-campo.md) | — | Confirmação da conversão, gestão de chaves, outros campos, RIPD, restrição de acesso ao banco |
 | [015](ADR-015-schema-unico-com-tenant-id-e-escopo-global.md) | **Motivo: deploy (ata de 2022-05-20) ou economia de RDS (#geral, 2023-10-17).** A ADR adota a ata. Também diverge o plano de `tenant_id` nos jobs | Ensaio, RIPD, criação de clínica nova, `tenant_id` nos jobs |
 | [016](ADR-016-whatsapp-cloud-api-como-canal-principal-com-fallback-sms.md) | O piloto de julho e agosto é anterior ao código na `main` (setembro) | Como o piloto rodou; BSPs avaliados; aceite no app |
 
@@ -138,13 +142,20 @@ Os candidatos abaixo apareceram no histórico ou nos rastros, alguns com discuss
 | Remoção do canal de e-mail dos lembretes | `5b4aca3` (2023-12-05); `16d93d2` | **Estrutural** | Removeu código morto. Desde `16d93d2` a `FabricaDeCanais` só monta `whatsapp` e `sms`, então o `EmailCanal` já não era alcançável. A decisão estrutural é [ADR-016](ADR-016-whatsapp-cloud-api-como-canal-principal-com-fallback-sms.md). |
 | Evento `AgendamentoStatusAlterado` e listeners (log de status, lista de espera) | `8aad4ed`, `9c5c3ab`, `3f24942` | **Estrutural** | É mecanismo interno do framework (eventos síncronos) restrito a um model. Não cria componente implantável, não muda dados compartilhados nem integrações, e se desfaz sem efeito fora do código. Nenhum rastro o discute. |
 | Extração do serviço de disponibilidade | `e3b2252`, `a09664a`, `8cd4f7d` (2025) | **Estrutural** | É refatoração interna do monólito: uma classe de serviço usada pelo painel e pela API. Não muda containers nem contratos, e nenhuma alternativa foi registrada. |
-| Microsserviço da agenda "em 2020" | `docs/ARQUITETURA.md` (Próximos passos), commit `dd800dc` | **Evidente** | Era plano, nunca implementado. Não há commit nem rastro de decisão. Fica como Needs Input em [ADR-001](ADR-001-monolito-laravel-com-blade-renderizado-no-servidor.md). |
-| App em React Native consumindo API GraphQL | `docs/ARQUITETURA.md` (Próximos passos), commit `dd800dc` | **Evidente** | GraphQL nunca existiu no código. A decisão tomada de fato foi REST ([ADR-009](ADR-009-api-rest-versionada-na-url-dentro-do-monolito.md)), onde a divergência está registrada. |
+| Microsserviço da agenda "em 2020" | `docs/ARQUITETURA.md` (Próximos passos), commit `fd9a487` | **Evidente** | Era plano, nunca implementado. Não há commit nem rastro de decisão. Fica como Needs Input em [ADR-001](ADR-001-monolito-laravel-com-blade-renderizado-no-servidor.md). |
+| App em React Native consumindo API GraphQL | `docs/ARQUITETURA.md` (Próximos passos), commit `fd9a487` | **Evidente** | GraphQL nunca existiu no código. A decisão tomada de fato foi REST ([ADR-009](ADR-009-api-rest-versionada-na-url-dentro-do-monolito.md)), onde a divergência está registrada. |
 | Sentry para captura de erros | `2bc64ae` (2019), `4e03756` (2024) | **Estrutural** | É instrumentação: um SDK, um arquivo de configuração e um DSN no ambiente. Trocá-lo não muda componentes, dados nem fluxos. Aparece no HLD e no C4 como sistema externo de observabilidade, e nenhum rastro registra a escolha. |
 | Regras de deploy: sem deploy na sexta, congelamento de fim de ano, deploy depois das 20h | #arquitetura de 2020-02-14, 2020-11-27, 2021-08-13 e 2022-12-15; #geral de 2024-12-13; postmortem (Ações) | **Estrutural** e **Estável** | É processo do time, não estrutura do sistema. A regra do postmortem era explicitamente provisória: "Enquanto a avaliação do modelo de multi-tenancy não for concluída". |
 | Versionar o `composer.lock` | `40d1dc9`; #arquitetura de 2023-07-05 | **Estrutural** | É prática de build e repositório. |
-| Ambiente de desenvolvimento: entrypoint com migrate e seed, imagens com tag fixa, banco de testes, remoção do Mailhog | `eff7ee9`, `989d7cc`, `5bedfc9`, `9ca4b39` | **Estrutural** | Ferramental de desenvolvimento. Não muda a arquitetura de produção. |
-| Funcionalidades de negócio: teleconsulta, convênio, lista de espera, relatório de faltas | `e28ebbc`, `bc6e413`, `7af58ab`, `da7e7f6` | **Estrutural** | São regras e telas de negócio que usam a arquitetura existente sem mudá-la. O convênio (`bc6e413`) foi o gatilho do incidente de 2022, mas a decisão estrutural dali é [ADR-015](ADR-015-schema-unico-com-tenant-id-e-escopo-global.md). |
+| Ambiente de desenvolvimento: entrypoint com migrate e seed, imagens com tag fixa, banco de testes, remoção do Mailhog, gzip no nginx, seed com datas relativas | `eff7ee9`, `989d7cc`, `5bedfc9`, `9ca4b39`, `239b90b`, `d6c4aec` | **Estrutural** | Ferramental de desenvolvimento. Não muda a arquitetura de produção. |
+| Push notification para o app do paciente | #arquitetura de 2021-11-03 ("PR de push notification do app? toca só na api") | **Evidente** | Não há commit na `main` nem código de push (FCM ou APNs) no HEAD. O PR citado não deixou rastro no histórico. |
+| Fuso e idioma padrão da aplicação (`America/Sao_Paulo`, `pt_BR`) | `9657955` (2019-04-03); `config/app.php` | **Estrutural** | É configuração padrão do framework, sem escolha entre alternativas. O fuso de cada clínica veio depois, na coluna `tenants.timezone`. A convenção de horário local sem fuso, que daí deriva, está descrita no HLD e nas correções de fuso. |
+| Login do painel por sessão e papéis (`admin`, `recepcao`, `profissional`) | `4cef92a` (2019-04-08); `docs/ARQUITETURA.md` (Autenticação) | **Estrutural** | É o mecanismo padrão do framework, sem alternativa registrada. O lugar onde a sessão é guardada é que virou decisão ([ADR-013](ADR-013-sessao-e-cache-no-redis.md)). O HLD registra que os papéis não são verificados. |
+| Canal de log: arquivo diário e depois `stderr` | `abd9fdd` (2019-08-20), `69b2887` (2021-05-11) | **Estrutural** | É configuração de log. A troca para `stderr` acompanhou a ida para contêineres ([ADR-011](ADR-011-migracao-da-producao-para-a-aws.md)). |
+| Evoluções compatíveis da API v1: 409 em conflito, paginação, dados do profissional e do serviço, reagendamento | `7be0a67`, `1cd87ff`, `5da94bb`, `09c6423` | **Estrutural** | São mudanças dentro do contrato, seguindo a regra de versionamento de [ADR-009](ADR-009-api-rest-versionada-na-url-dentro-do-monolito.md). Nenhuma exigiu `/api/v2`. |
+| Demais correções de bug: lembrete para confirmados, relatório de faltas, horários da API (fuso, bloqueios, cancelados, data passada) | `c068e49`, `db89af8`, `a00525b`, `0ff7246`, `70931e1`, `9b91cf8` | **Estrutural** | São correções, sem alternativas avaliadas. O `c068e49` corrigiu um filtro de 2019 que deixava os agendamentos confirmados sem lembrete, citado em [ADR-005](ADR-005-lembretes-sincronos-por-comando-agendado-no-cron.md). |
+| Branch `main` protegida, revisão de código, convenção de nomes de branch | ata do kickoff de 2019-04-02 (seção 2); #arquitetura de 2021-07-14 | **Estrutural** | É processo do time, não estrutura do sistema. |
+| Funcionalidades de negócio: teleconsulta, convênio, lista de espera, relatório de faltas, feriados em arquivo de configuração | `e28ebbc`, `bc6e413`, `7af58ab`, `da7e7f6`, `20ed8e7` | **Estrutural** | São regras e telas de negócio que usam a arquitetura existente sem mudá-la. O convênio (`bc6e413`) foi o gatilho do incidente de 2022, mas a decisão estrutural dali é [ADR-015](ADR-015-schema-unico-com-tenant-id-e-escopo-global.md). |
 
 ## Artefatos intermediários
 

@@ -1,3 +1,5 @@
+> **Saída bruta do agente de IA `adr-analyzer` (fase de mapeamento). Não é fonte nem entrega.** Foi mantida como registro do processo e contém erros que foram corrigidos nas ADRs. Exemplos: a data de C10, C15 como ADR `Rejected`, C17 como decisão e o Needs Input de C09. Veja "Erros da IA que foram pegos" no [README da raiz](../../../README.md#erros-da-ia-que-foram-pegos). As ADRs válidas estão em [`docs/adrs/`](../).
+
 # Mapeamento da arquitetura da Horalis (estado no HEAD)
 
 Fase 1 do processo de reconstrução de ADRs. Tudo abaixo foi conferido no código do HEAD (`989d7cc` é o último commit de código, 2025-11-18; depois dele só entram docs e `contexto/`). Onde o `docs/ARQUITETURA.md` (2019) diverge do código, vale o código; a divergência está em "Notas de contexto".

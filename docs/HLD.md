@@ -75,7 +75,7 @@ flowchart LR
 | Banco | `postgres:16.15-alpine` (bancos `horalis` e `horalis_test`) | Amazon RDS (PostgreSQL), uma instância (postmortem de 2022) |
 | Redis | `redis:7.2.16-alpine` | Amazon ElastiCache (#arquitetura, 2021-06-07; postmortem) |
 | Objetos | S3Mock da Adobe (imagem 4.7.0), bucket `horalis-anexos` | Bucket S3 privado, com bloqueio de acesso público, criptografia e role só com put e get (#arquitetura, 2021-08-10) |
-| Aplicação | um contêiner `app` atrás do `nginx` | duas instâncias atrás de um balanceador (#arquitetura, 2021-08-18; postmortem) |
+| Aplicação | um contêiner `app` atrás do `nginx` | ao menos duas instâncias atrás de um balanceador. O registro mais recente é o postmortem de 2022 (também no #arquitetura, 2021-08-18) |
 | Canais de lembrete | driver `log` (`LEMBRETES_WHATSAPP_DRIVER` e `LEMBRETES_SMS_DRIVER`) | Meta e Twilio |
 | Deploy | o `docker/entrypoint.sh` aguarda o banco e roda `migrate` e `db:seed` | "pela pipeline", que atualiza as instâncias, migra e reinicia o worker (postmortem). A pipeline não está no repositório. |
 
@@ -315,7 +315,7 @@ Todas passam pelo limitador `api`, de 60 requisições por minuto por usuário o
 
 ## 7. Escalabilidade
 
-- **Camada web horizontal.** As instâncias não guardam estado: sessão e cache ficam no Redis ([ADR-013](adrs/ADR-013-sessao-e-cache-no-redis.md)) e arquivos no S3 ([ADR-012](adrs/ADR-012-anexos-no-s3-com-url-pre-assinada.md)). Em produção rodam duas instâncias atrás do balanceador (postmortem de 2022).
+- **Camada web horizontal.** As instâncias não guardam estado: sessão e cache ficam no Redis ([ADR-013](adrs/ADR-013-sessao-e-cache-no-redis.md)) e arquivos no S3 ([ADR-012](adrs/ADR-012-anexos-no-s3-com-url-pre-assinada.md)). O registro mais recente, o postmortem de 2022, descreve duas instâncias atrás do balanceador.
 - **Deploy independente do número de clínicas.** Uma migration roda uma vez para todas as clínicas ([ADR-015](adrs/ADR-015-schema-unico-com-tenant-id-e-escopo-global.md)). Era o gargalo de 2022, quando 380 schemas levaram 5h30.
 - **Lembretes desacoplados da requisição.** O scheduler só enfileira. O worker envia, com fila própria (`notificacoes`) e novas tentativas com espera crescente ([ADR-007](adrs/ADR-007-fila-redis-com-worker-dedicado-para-lembretes.md)). Mais workers aumentam a vazão de envio. A duplicidade é contida pela trava `Cache::add` e pela checagem de `lembrete_enviado_em` no job.
 - **Banco.** Uma instância RDS (postmortem). Índices em `tenant_id` em todas as tabelas de clínica, em `pacientes.cpf_hash`, em `agendamentos.convenio` e em `lista_espera (tenant_id, data_desejada)`. O limite de conexões do RDS já era uma preocupação em 2022 (ata de 2022-05-20).
@@ -326,7 +326,7 @@ Todas passam pelo limitador `api`, de 60 requisições por minuto por usuário o
 ## 8. Segurança
 
 - **Isolamento entre clínicas.** É feito pelo escopo global `TenantScope` e pelo preenchimento automático de `tenant_id` (`BelongsToTenant`), com a clínica definida pelo usuário ou token autenticado. Não há separação física nem RLS ([ADR-015](adrs/ADR-015-schema-unico-com-tenant-id-e-escopo-global.md)). Os testes `tests/Feature/Tenancy/IsolamentoEntreClinicasTest.php` e `tests/Feature/Tenancy/IdentificarTenantTest.php` cobrem painel, busca por CPF, anexos e API.
-- **Autenticação.** O painel usa sessão (guard `web`, senha com hash) com regeneração de sessão no login. A API usa token Sanctum, guardado como hash na tabela `personal_access_tokens` ([ADR-010](adrs/ADR-010-autenticacao-do-app-com-tokens-opacos-do-sanctum.md)). A senha do paciente usa o cast `hashed`.
+- **Autenticação.** O painel usa sessão (guard `web`, senha com hash) com regeneração de sessão no login. A API usa token Sanctum, guardado como hash na tabela `personal_access_tokens` ([ADR-010](adrs/ADR-010-autenticacao-do-app-com-tokens-opacos-do-sanctum.md)). A senha do paciente usa o cast `hashed`. Ela é definida pela equipe da clínica no cadastro do painel (`7e10085`). A API não tem cadastro, troca nem recuperação de senha.
 - **Autorização na API.** O paciente só acessa os próprios agendamentos, pela relação `paciente->agendamentos()`.
 - **Dados sensíveis.**
   - `cpf` e `notas_clinicas` são cifrados pela aplicação (cast `encrypted`, chave `APP_KEY`). O `cpf_hash` usa uma chave própria (`CPF_HASH_KEY`) ([ADR-014](adrs/ADR-014-criptografia-de-cpf-e-notas-clinicas-por-campo.md)).
@@ -368,7 +368,8 @@ Riscos que identifiquei ao conferir o código e as fontes. Eles **não** são de
 | R11 | **Health check superficial.** `/health` responde ok sem testar banco, Redis ou S3. | `routes/web.php` | O balanceador pode manter no ar uma instância sem acesso às dependências |
 | R12 | **URL de anexo transferível.** A URL pré-assinada vale 10 minutos para quem a tiver. | `app/Anexos/ArmazenamentoAnexos.php`; [ADR-012](adrs/ADR-012-anexos-no-s3-com-url-pre-assinada.md) | Exposição de exame se a URL for compartilhada ou ficar em log ou histórico |
 | R13 | **Lista de espera não avisa o paciente.** O listener só grava `avisado_em` e escreve no log. Nenhuma mensagem é enviada. | `app/Listeners/AvisarListaEspera.php` | A equipe pode supor que o paciente foi notificado |
-| R14 | **Aceite de WhatsApp só pelo painel.** A API v1 não expõe `aceita_whatsapp`, e a entrada no app ficou "para a próxima versão" (#geral, 2023-09-12). | `routes/api.php`; [ADR-016](adrs/ADR-016-whatsapp-cloud-api-como-canal-principal-com-fallback-sms.md) | Menos pacientes no canal principal, com mais custo de SMS |
+| R14 | **Aceite de WhatsApp só pelo painel.** A API v1 não expõe `aceita_whatsapp`. Sobre o app, Beatriz disse "no app entra na próxima versão" (#geral, 2023-09-12). | `routes/api.php`; [ADR-016](adrs/ADR-016-whatsapp-cloud-api-como-canal-principal-com-fallback-sms.md) | Menos pacientes no canal principal, com mais custo de SMS |
 | R15 | **Contrato da API fora do repositório.** O contrato da v1 ficou no Postman (#arquitetura, 2021-02-22; link quebrado em 2022-01-19), e o app não está aqui. | [ADR-009](adrs/ADR-009-api-rest-versionada-na-url-dentro-do-monolito.md) | Mudança que quebra versões antigas do app sem ninguém perceber |
 | R16 | **Documentação de 2019 desatualizada no repositório.** O `docs/ARQUITETURA.md` descreve schema por clínica, VPS e e-mail. | `docs/ARQUITETURA.md` | Agentes e pessoas novas tratam como vigente o que mudou. Este HLD e as ADRs são a referência atual |
 | R17 | **Banco numa única instância RDS**, com manutenções que param o sistema (#arquitetura, 2024-02-07: "uns 10 min de indisponibilidade"). | postmortem; [ADR-011](adrs/ADR-011-migracao-da-producao-para-a-aws.md) | Indisponibilidade total do painel, da API e dos lembretes |
+| R18 | **Senha do app criada pela equipe da clínica.** A recepção cadastra a senha do paciente no painel. O paciente não consegue trocá-la nem recuperá-la pela API, e não há rota de redefinição. | `app/Http/Controllers/PacienteController.php`, `routes/api.php`, `7e10085` | A equipe conhece a senha do paciente, e uma senha esquecida depende de atendimento manual |

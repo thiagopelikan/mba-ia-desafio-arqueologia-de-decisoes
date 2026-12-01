@@ -1,3 +1,5 @@
+> **Saída bruta do agente de IA `adr-analyzer` (fase de mapeamento). Não é fonte nem entrega.** Foi mantida como registro do processo e contém erros que foram corrigidos nas ADRs. Exemplos: a data de C10, C15 como ADR `Rejected`, C17 como decisão e o Needs Input de C09. Veja "Erros da IA que foram pegos" no [README da raiz](../../../README.md#erros-da-ia-que-foram-pegos). As ADRs válidas estão em [`docs/adrs/`](../).
+
 # Candidatos a ADR da Horalis (2019 a 2025)
 
 Fase 2 do processo. Cada candidato traz: data e origem da data, commits (hashes copiados do `git log`), arquivos, rastro do motivo (citação literal), alternativas, status provável e relações. "Needs Input" significa que nenhuma fonte responde, e diz o que falta saber. Nada aqui foi preenchido por dedução.
