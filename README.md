@@ -75,9 +75,9 @@ O trabalho todo foi feito numa sessão do Claude Code. Passei o enunciado comple
     - os casos de borda das checagens automáticas: rotas entre crases que parecem caminho, caminhos dentro de citações e o YAML do front matter.
     
     O que a regressão encontrou está no erro 8.
-13. **Minha revisão da entrega.** Pedi que o agente explicasse a divergência da ADR-005. Ele mostrou o risco de a decisão ser lida como não ADR, por causa do "por enquanto" do Rafael. Ao reler as fontes para responder, achou também uma divergência de autoria e data que a regressão não tinha pegado. Decidi manter a ADR-005 e registrar a divergência nela. Só depois disso autorizei o push. Por último, pedi a revisão do tom deste README.
+13. **Minha revisão da entrega.** Pedi que o agente explicasse a divergência da ADR-005. Ele mostrou o risco de a decisão ser lida como não ADR, por causa do "por enquanto" do Rafael. Ao reler as fontes para responder, achou também uma divergência de autoria e data que a regressão não tinha pegado. Decidi manter a ADR-005 e registrar a divergência nela. Só depois disso autorizei o push. Em seguida, pedi a revisão do tom deste README. Antes de autorizar o push dessa revisão, pedi para ver os diagramas renderizados e validei os oito: C1, C2 e C3, o grafo de relações das ADRs e os quatro diagramas do HLD.
 
-Resumindo a divisão do trabalho: eu defini o escopo e o nível de exigência, pedi a regressão, tomei a decisão de manter a ADR-005 e só autorizei o push depois das verificações. A leitura das fontes, a escrita e as verificações ficaram com o agente principal, sempre com a regra de citar a fonte de cada afirmação.
+Resumindo a divisão do trabalho: eu defini o escopo e o nível de exigência, pedi a regressão, tomei a decisão de manter a ADR-005, validei os diagramas e só autorizei o push depois das verificações. A leitura das fontes, a escrita e as verificações ficaram com o agente principal, sempre com a regra de citar a fonte de cada afirmação.
 
 ## Prompts
 
@@ -239,5 +239,6 @@ Os erros abaixo aconteceram nesta entrega. Para cada um vão a evidência que o 
 - `python3 -I docs/adrs/_processo/validar_adrs.py .` confere 16 ADRs: nomes, numeração contínua, datas em ordem, status, seções, hashes, caminhos, relações bidirecionais e coerência com o Mermaid. Resultado: nenhum erro.
 - `java -jar plantuml.jar -checkonly "docs/c4/*.puml"` retorna 0 com o jar oficial 1.2026.10. Os PNGs foram gerados à parte e inspecionados.
 - Depois do push, o grafo do índice e os quatro diagramas Mermaid do HLD foram abertos no GitHub e renderizaram sem erro.
+- Validei pessoalmente os oito diagramas renderizados a partir dos arquivos commitados: os C4 pelo jar oficial e os Mermaid pelo mermaid-cli.
 - `git merge-base --is-ancestor 683762f main` retorna 0.
 - `git diff --stat 683762f main -- . ':!docs/adrs' ':!docs/HLD.md' ':!docs/c4' ':!README.md'` não lista nenhum arquivo.
