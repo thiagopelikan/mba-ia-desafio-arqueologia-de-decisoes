@@ -108,7 +108,7 @@ flowchart RL
 | [002](ADR-002-postgresql-como-banco-de-dados.md) | — | Por que PostgreSQL; alternativas |
 | [003](ADR-003-isolamento-por-schema-postgresql-por-clinica.md) | — | "Um banco por clínica" só aparece em 2022 |
 | [004](ADR-004-hospedagem-em-uma-vps-unica.md) | — | Por que VPS; alternativas |
-| [005](ADR-005-lembretes-sincronos-por-comando-agendado-no-cron.md) | — | Alternativas ao envio síncrono em 2019 |
+| [005](ADR-005-lembretes-sincronos-por-comando-agendado-no-cron.md) | Autoria e data: a Juliana anuncia o lembrete pronto no #arquitetura (2019-06-03), e o commit `2187466` é do Rafael, no dia seguinte. A ADR adota a data da conversa | Alternativas ao envio síncrono em 2019; como o código chegou à `main` |
 | [006](ADR-006-anexos-no-disco-local-do-servidor.md) | — | Por que disco local; alternativas |
 | [007](ADR-007-fila-redis-com-worker-dedicado-para-lembretes.md) | — | Se o SQS foi reavaliado depois da ida para a AWS |
 | [008](ADR-008-sms-via-twilio-atras-da-interface-canal-lembrete.md) | — | Outros provedores de SMS |
